@@ -25,9 +25,9 @@ export const GuideDashboard = () => {
     fetchGuideData();
   }, []);
 
-  const fetchGuideData = async () => {
+  const fetchGuideData = async (isPolling = false) => {
     try {
-      setLoading(true);
+      if (!isPolling) setLoading(true);
       const [ovRes, prjRes] = await Promise.all([
         api.get('/analytics/guide-overview'),
         api.get('/projects/')
@@ -35,9 +35,9 @@ export const GuideDashboard = () => {
       setOverview(ovRes.data);
       setProjects(prjRes.data);
     } catch (err) {
-      console.error(err);
+      if (!isPolling) console.error(err);
     } finally {
-      setLoading(false);
+      if (!isPolling) setLoading(false);
     }
   };
 

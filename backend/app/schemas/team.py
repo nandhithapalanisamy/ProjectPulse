@@ -17,6 +17,9 @@ class TeamMember(BaseModel):
     roll_number: Optional[str] = None
     role: TeamRole = TeamRole.DEVELOPER
     joined_at: str
+    removed_at: Optional[str] = None
+    is_former: bool = False
+    replaced_by: Optional[str] = None
 
 class TeamMemberAdd(BaseModel):
     student_id: str
@@ -24,6 +27,15 @@ class TeamMemberAdd(BaseModel):
 
 class TeamMemberUpdateRole(BaseModel):
     role: TeamRole
+
+class TeamMemberReplace(BaseModel):
+    replacement_student_id: str
+    role: TeamRole = TeamRole.DEVELOPER
+    reason: str
+
+class TeamLeaderChange(BaseModel):
+    student_id: str
+    reason: str = "Team leadership update"
 
 class TeamBase(BaseModel):
     project_id: str

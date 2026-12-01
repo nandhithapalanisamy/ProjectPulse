@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Sidebar } from './components/Sidebar';
 import { Navbar } from './components/Navbar';
 import { LoginPage } from './pages/LoginPage';
+import { SignUpPage } from './pages/SignUpPage';
 import { StudentDashboard } from './pages/StudentDashboard';
 import { GuideDashboard } from './pages/GuideDashboard';
 import { CoordinatorDashboard } from './pages/CoordinatorDashboard';
@@ -12,9 +13,15 @@ import { ProjectsListPage } from './pages/ProjectsListPage';
 import { ProjectDetailsPage } from './pages/ProjectDetailsPage';
 import { NewProjectPage } from './pages/NewProjectPage';
 import { TaskBoardPage } from './pages/TaskBoardPage';
+import { MilestonesPage } from './pages/MilestonesPage';
 import { SubmissionsPage } from './pages/SubmissionsPage';
 import { ReviewsPage } from './pages/ReviewsPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { GitHubPage } from './pages/GitHubPage';
+import { HealthPage } from './pages/HealthPage';
+import { ContributionsPage } from './pages/ContributionsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import api from './services/api';
 
 const ProtectedLayout = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -51,9 +58,39 @@ const RootRedirect = () => {
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (role === 'STUDENT') return <Navigate to="/student" replace />;
   if (role === 'PROJECT_GUIDE') return <Navigate to="/guide" replace />;
-  if (role === 'COORDINATOR') return <Navigate to="/coordinator" replace />;
-  if (role === 'DEPARTMENT_ADMIN') return <Navigate to="/admin" replace />;
+  if (role === 'COORDINATOR' || role === 'PROJECT_COORDINATOR') return <Navigate to="/coordinator" replace />;
+  if (role === 'DEPARTMENT_ADMIN' || role === 'HOD' || role === 'SUPER_ADMIN') return <Navigate to="/admin" replace />;
+  if (role === 'CLASS_ADVISOR') return <Navigate to="/coordinator" replace />;
   return <Navigate to="/projects" replace />;
+};
+
+const MyProjectRedirect = () => {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStudentProject = async () => {
+      try {
+        const res = await api.get('/projects/');
+        if (res.data && res.data.length > 0) {
+          navigate(`/projects/${res.data[0].project_id}`, { replace: true });
+        } else {
+          navigate('/student', { replace: true });
+        }
+      } catch (err) {
+        navigate('/student', { replace: true });
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchStudentProject();
+  }, [navigate]);
+
+  return (
+    <div style={{ padding: '60px', textAlign: 'center', color: '#64748b' }}>
+      <p style={{ fontWeight: 600 }}>Opening your project workspace...</p>
+    </div>
+  );
 };
 
 export default function App() {
@@ -62,6 +99,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
 
           <Route path="/" element={<RootRedirect />} />
           
@@ -97,7 +135,7 @@ export default function App() {
 
           <Route path="/projects/my" element={
             <ProtectedLayout>
-              <StudentDashboard />
+              <MyProjectRedirect />
             </ProtectedLayout>
           } />
 
@@ -119,6 +157,12 @@ export default function App() {
             </ProtectedLayout>
           } />
 
+          <Route path="/milestones" element={
+            <ProtectedLayout>
+              <MilestonesPage />
+            </ProtectedLayout>
+          } />
+
           <Route path="/submissions" element={
             <ProtectedLayout>
               <SubmissionsPage />
@@ -128,6 +172,30 @@ export default function App() {
           <Route path="/reviews" element={
             <ProtectedLayout>
               <ReviewsPage />
+            </ProtectedLayout>
+          } />
+
+          <Route path="/reports" element={
+            <ProtectedLayout>
+              <ReportsPage />
+            </ProtectedLayout>
+          } />
+
+          <Route path="/github" element={
+            <ProtectedLayout>
+              <GitHubPage />
+            </ProtectedLayout>
+          } />
+
+          <Route path="/health" element={
+            <ProtectedLayout>
+              <HealthPage />
+            </ProtectedLayout>
+          } />
+
+          <Route path="/contributions" element={
+            <ProtectedLayout>
+              <ContributionsPage />
             </ProtectedLayout>
           } />
 

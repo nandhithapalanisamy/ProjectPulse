@@ -11,11 +11,12 @@ import {
   Users, 
   Bell, 
   Settings, 
-  LogOut,
-  ShieldCheck,
+  LogOut, 
+  ShieldCheck, 
+  GitBranch, 
+  FileSpreadsheet,
   TrendingUp,
-  BarChart3,
-  GitPullRequest
+  Percent
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -30,37 +31,74 @@ export const Sidebar = ({ isOpen, onClose }) => {
           { to: '/projects/my', label: 'My Project & Team', icon: <FolderKanban size={18} /> },
           { to: '/tasks', label: 'Task Board', icon: <CheckSquare size={18} /> },
           { to: '/milestones', label: 'Milestones', icon: <Calendar size={18} /> },
-          { to: '/submissions', label: 'Document Submissions', icon: <FileText size={18} /> },
           { to: '/reviews', label: 'Review Schedules', icon: <Award size={18} /> },
+          { to: '/submissions', label: 'Submissions', icon: <FileText size={18} /> },
+          { to: '/github', label: 'GitHub Tracking', icon: <GitBranch size={18} /> },
+          { to: '/health', label: 'AI Project Health', icon: <Activity size={18} /> },
+          { to: '/contributions', label: 'Contributions', icon: <Percent size={18} /> },
           { to: '/notifications', label: 'Notifications', icon: <Bell size={18} /> },
         ];
       case 'PROJECT_GUIDE':
         return [
           { to: '/guide', label: 'Guide Dashboard', icon: <LayoutDashboard size={18} /> },
           { to: '/projects', label: 'Assigned Projects', icon: <FolderKanban size={18} /> },
-          { to: '/submissions', label: 'Review Submissions', icon: <FileText size={18} /> },
-          { to: '/reviews', label: 'Scheduled Reviews', icon: <Award size={18} /> },
+          { to: '/milestones', label: 'Milestones', icon: <Calendar size={18} /> },
           { to: '/tasks', label: 'Task Progress', icon: <CheckSquare size={18} /> },
+          { to: '/reviews', label: 'Scheduled Reviews', icon: <Award size={18} /> },
+          { to: '/submissions', label: 'Review Submissions', icon: <FileText size={18} /> },
+          { to: '/github', label: 'GitHub Tracking', icon: <GitBranch size={18} /> },
+          { to: '/health', label: 'AI Project Health', icon: <Activity size={18} /> },
+          { to: '/contributions', label: 'Contributions', icon: <Percent size={18} /> },
+          { to: '/reports', label: 'Academic Reports', icon: <FileSpreadsheet size={18} /> },
           { to: '/notifications', label: 'Alerts & Notices', icon: <Bell size={18} /> },
         ];
       case 'COORDINATOR':
+      case 'PROJECT_COORDINATOR':
         return [
           { to: '/coordinator', label: 'Coordinator Dashboard', icon: <LayoutDashboard size={18} /> },
           { to: '/projects', label: 'All Projects', icon: <FolderKanban size={18} /> },
-          { to: '/analytics', label: 'Department Analytics', icon: <BarChart3 size={18} /> },
+          { to: '/milestones', label: 'Milestones', icon: <Calendar size={18} /> },
+          { to: '/tasks', label: 'Task Board', icon: <CheckSquare size={18} /> },
           { to: '/reviews', label: 'Review Panels', icon: <Award size={18} /> },
           { to: '/submissions', label: 'Deliverable Audits', icon: <FileText size={18} /> },
+          { to: '/github', label: 'GitHub Tracking', icon: <GitBranch size={18} /> },
+          { to: '/health', label: 'AI Project Health', icon: <Activity size={18} /> },
+          { to: '/contributions', label: 'Contributions', icon: <Percent size={18} /> },
+          { to: '/reports', label: 'Department Reports', icon: <FileSpreadsheet size={18} /> },
           { to: '/users', label: 'Students & Faculty', icon: <Users size={18} /> },
           { to: '/notifications', label: 'Department Alerts', icon: <Bell size={18} /> },
         ];
+      case 'CLASS_ADVISOR':
+        return [
+          { to: '/coordinator', label: 'Class Dashboard', icon: <LayoutDashboard size={18} /> },
+          { to: '/projects', label: 'Class Projects', icon: <FolderKanban size={18} /> },
+          { to: '/milestones', label: 'Milestones', icon: <Calendar size={18} /> },
+          { to: '/reviews', label: 'Review Schedules', icon: <Award size={18} /> },
+          { to: '/submissions', label: 'Deliverables', icon: <FileText size={18} /> },
+          { to: '/github', label: 'GitHub Tracking', icon: <GitBranch size={18} /> },
+          { to: '/health', label: 'AI Health', icon: <Activity size={18} /> },
+          { to: '/contributions', label: 'Contributions', icon: <Percent size={18} /> },
+          { to: '/reports', label: 'Class Reports', icon: <FileSpreadsheet size={18} /> },
+          { to: '/users', label: 'Students Roster', icon: <Users size={18} /> },
+          { to: '/notifications', label: 'Notifications', icon: <Bell size={18} /> },
+        ];
+      case 'HOD':
       case 'DEPARTMENT_ADMIN':
+      case 'SUPER_ADMIN':
       default:
         return [
-          { to: '/admin', label: 'Admin Console', icon: <ShieldCheck size={18} /> },
+          { to: '/admin', label: 'HOD / Admin Console', icon: <ShieldCheck size={18} /> },
           { to: '/coordinator', label: 'Coordinator View', icon: <LayoutDashboard size={18} /> },
           { to: '/projects', label: 'All Projects', icon: <FolderKanban size={18} /> },
+          { to: '/milestones', label: 'Milestones Oversight', icon: <Calendar size={18} /> },
+          { to: '/tasks', label: 'Task Management', icon: <CheckSquare size={18} /> },
+          { to: '/reviews', label: 'Review Schedules', icon: <Award size={18} /> },
+          { to: '/submissions', label: 'Deliverables Audit', icon: <FileText size={18} /> },
+          { to: '/github', label: 'GitHub Tracking', icon: <GitBranch size={18} /> },
+          { to: '/health', label: 'AI Project Health', icon: <Activity size={18} /> },
+          { to: '/contributions', label: 'Contributions', icon: <Percent size={18} /> },
+          { to: '/reports', label: 'Academic Reports', icon: <FileSpreadsheet size={18} /> },
           { to: '/users', label: 'User Directory', icon: <Users size={18} /> },
-          { to: '/analytics', label: 'Department Analytics', icon: <BarChart3 size={18} /> },
           { to: '/settings', label: 'System Settings', icon: <Settings size={18} /> },
         ];
     }

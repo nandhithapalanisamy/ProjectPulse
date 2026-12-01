@@ -142,25 +142,44 @@ class StudentContributionEngine:
                 evidence=evidence
             ))
             
-        # Detect uneven contribution
+        # Calculate percentage shares and copy evidence fields
+        total_score = sum(s.score for s in student_results)
+        for s in student_results:
+            pct = round((s.score / total_score * 100.0), 1) if total_score > 0 else (round(100.0 / len(student_results), 1) if student_results else 0.0)
+            s.contribution_percentage = pct
+            s.tasks_completed = s.evidence.tasks_completed
+            s.tasks_assigned = s.evidence.tasks_assigned
+            s.submissions_count = s.evidence.submissions_made
+            s.commits_count = s.evidence.github_commits
+
+        # Detect uneven contribution & variance
         is_uneven = False
         warning_msg = None
+        variance_score = 0.0
         if len(scores) >= 2:
             max_s = max(scores)
             min_s = min(scores)
+            variance_score = round(max_s - min_s, 1)
             if (max_s - min_s) >= 40.0:
                 is_uneven = True
                 warning_msg = (
                     "Potentially uneven contribution detected across team members. "
                     "A score gap of 40+ points was identified. Faculty review is recommended to balance workload."
                 )
-                
+
+        balance_status = "Uneven Workload Detected" if is_uneven else "Balanced Distribution"
+        balance_explanation = warning_msg or "All team members demonstrate proportionate execution across project deliverables."
+
         return ContributionAnalysisResponse(
             project_id=project_id,
             team_size=len(team_members),
             is_uneven_warning=is_uneven,
             warning_message=warning_msg,
+            balance_status=balance_status,
+            balance_explanation=balance_explanation,
+            variance_score=variance_score,
             students=student_results,
+            member_contributions=student_results,
             analyzed_at=datetime.now(timezone.utc).isoformat()
         )
 

@@ -36,25 +36,55 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserResponse:
     if not user.get("is_active", True):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Inactive user")
         
+    user_id_str = str(user.get("_id") or user.get("id"))
+    max_cap = int(user.get("max_guide_capacity", 6))
+    curr_proj = int(user.get("current_projects", 0))
+    avail_slots = max(0, max_cap - curr_proj)
+
     return UserResponse(
-        id=str(user.get("_id") or user.get("id")),
+        id=user_id_str,
         email=user["email"],
         full_name=user["full_name"],
         role=user["role"],
         department=user.get("department", "Computer Science & Engineering"),
+        department_code=user.get("department_code", "CSE"),
         phone=user.get("phone"),
         roll_number=user.get("roll_number"),
+        faculty_id=user.get("faculty_id"),
         designation=user.get("designation"),
+        academic_year=user.get("academic_year", "2025-2026"),
+        year=user.get("year", "IV"),
+        section=user.get("section", "A"),
+        assigned_class=user.get("assigned_class"),
+        max_guide_capacity=max_cap,
+        current_projects=curr_proj,
+        available_slots=avail_slots,
+        specialization=user.get("specialization"),
         is_active=user.get("is_active", True),
         created_at=str(user.get("created_at", ""))
     )
 
 def require_roles(allowed_roles: List[UserRole]):
+    # Normalize aliases: if COORDINATOR is in list, also allow PROJECT_COORDINATOR and vice versa.
+    # If DEPARTMENT_ADMIN in list, also allow HOD and vice versa.
+    # SUPER_ADMIN is always permitted for elevated actions.
+    expanded = set(r.value if hasattr(r, 'value') else str(r) for r in allowed_roles)
+    if "COORDINATOR" in expanded:
+        expanded.add("PROJECT_COORDINATOR")
+    if "PROJECT_COORDINATOR" in expanded:
+        expanded.add("COORDINATOR")
+    if "DEPARTMENT_ADMIN" in expanded:
+        expanded.add("HOD")
+    if "HOD" in expanded:
+        expanded.add("DEPARTMENT_ADMIN")
+    expanded.add("SUPER_ADMIN")
+
     def role_checker(current_user: UserResponse = Depends(get_current_user)) -> UserResponse:
-        if current_user.role not in allowed_roles:
+        user_role_str = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
+        if user_role_str not in expanded:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Access denied: Requires one of roles {[r.value for r in allowed_roles]}"
+                detail=f"Access denied: Role '{user_role_str}' does not satisfy required roles {[r.value for r in allowed_roles]}"
             )
         return current_user
     return role_checker
@@ -62,7 +92,16 @@ def require_roles(allowed_roles: List[UserRole]):
 # Role-specific dependency shortcuts
 require_student = require_roles([UserRole.STUDENT])
 require_guide = require_roles([UserRole.PROJECT_GUIDE])
-require_coordinator = require_roles([UserRole.COORDINATOR])
-require_admin = require_roles([UserRole.DEPARTMENT_ADMIN])
-require_faculty = require_roles([UserRole.PROJECT_GUIDE, UserRole.COORDINATOR, UserRole.DEPARTMENT_ADMIN])
+require_coordinator = require_roles([UserRole.COORDINATOR, UserRole.PROJECT_COORDINATOR])
+require_admin = require_roles([UserRole.DEPARTMENT_ADMIN, UserRole.HOD])
+require_hod = require_roles([UserRole.HOD, UserRole.DEPARTMENT_ADMIN])
+require_class_advisor = require_roles([UserRole.CLASS_ADVISOR])
+require_faculty = require_roles([
+    UserRole.PROJECT_GUIDE, 
+    UserRole.COORDINATOR, 
+    UserRole.PROJECT_COORDINATOR, 
+    UserRole.DEPARTMENT_ADMIN, 
+    UserRole.HOD, 
+    UserRole.CLASS_ADVISOR
+])
 require_any_authenticated = get_current_user

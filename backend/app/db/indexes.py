@@ -44,7 +44,12 @@ async def create_indexes():
         
         # Reviews
         await db.reviews.create_index([("project_id", ASCENDING)])
+        await db.reviews.create_index([("project_id", ASCENDING), ("review_stage", ASCENDING)], unique=True)
         await db.reviews.create_index([("scheduled_date", ASCENDING)])
+        await db.review_history.create_index([("review_id", ASCENDING), ("timestamp", DESCENDING)])
+        await db.correction_requests.create_index([("review_id", ASCENDING), ("status", ASCENDING)])
+        await db.team_history.create_index([("project_id", ASCENDING), ("changed_at", DESCENDING)])
+        await db.guide_assignments.create_index([("project_id", ASCENDING), ("changed_at", DESCENDING)])
         
         # Health scores
         await db.health_scores.create_index([("project_id", ASCENDING)], unique=True)

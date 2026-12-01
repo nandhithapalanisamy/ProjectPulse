@@ -1,15 +1,89 @@
 import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query
 from fastapi.responses import FileResponse
 from app.db.mongodb import get_collection
 from app.auth.dependencies import get_current_user, require_faculty
 from app.schemas.user import UserResponse
 from app.schemas.submission import SubmissionResponse, SubmissionReview, SubmissionStatus
 from app.utils.file_storage import file_storage_service
+from app.utils.activity import log_project_activity, send_notification
 
 router = APIRouter(prefix="/submissions", tags=["Submissions"])
+
+@router.get("/", response_model=List[SubmissionResponse])
+async def list_submissions(
+    project_id: Optional[str] = None,
+    status_filter: Optional[str] = Query(None, alias="status"),
+    current_user: UserResponse = Depends(get_current_user)
+):
+    subs_coll = get_collection("submissions")
+    milestones_coll = get_collection("milestones")
+    projects_coll = get_collection("projects")
+    teams_coll = get_collection("teams")
+
+    role = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
+    query = {}
+
+    if project_id and project_id != "ALL":
+        query["project_id"] = project_id
+    else:
+        if role == "STUDENT":
+            team_docs = await teams_coll.find({"members.student_id": current_user.id}).to_list(20)
+            p_ids = [t["project_id"] for t in team_docs]
+            query["$or"] = [
+                {"project_id": {"$in": p_ids}},
+                {"submitted_by": current_user.id}
+            ]
+        elif role == "PROJECT_GUIDE":
+            proj_docs = await projects_coll.find({"guide_id": {"$in": [current_user.id, str(current_user.id)]}}).to_list(100)
+            p_ids = [p["project_id"] for p in proj_docs]
+            query["project_id"] = {"$in": p_ids}
+        elif role in ["COORDINATOR", "PROJECT_COORDINATOR", "HOD", "DEPARTMENT_ADMIN"]:
+            dept = current_user.department
+            dept_code = current_user.department_code
+            proj_docs = await projects_coll.find({"$or": [{"department": dept}, {"department_code": dept_code}]}).to_list(200)
+            p_ids = [p["project_id"] for p in proj_docs]
+            query["project_id"] = {"$in": p_ids}
+
+    if status_filter and status_filter != "ALL":
+        query["status"] = status_filter
+
+    cursor = subs_coll.find(query).sort("submission_date", -1)
+    submissions = await cursor.to_list(300)
+
+    milestones = await milestones_coll.find({}).to_list(500)
+    m_map = {str(m.get("_id")): m.get("title") for m in milestones}
+
+    results = []
+    for s in submissions:
+        results.append(SubmissionResponse(
+            id=str(s.get("_id")),
+            project_id=s["project_id"],
+            milestone_id=s["milestone_id"],
+            version=s.get("version", 1),
+            title=s["title"],
+            notes=s.get("notes"),
+            file_name=s["file_name"],
+            file_size_bytes=s["file_size_bytes"],
+            file_type=s["file_type"],
+            file_url=s["file_url"],
+            submitted_by=s["submitted_by"],
+            submitted_by_name=s["submitted_by_name"],
+            submission_date=s["submission_date"],
+            is_late=s.get("is_late", False),
+            late_by_days=s.get("late_by_days", 0),
+            timeliness_label=s.get("timeliness_label", "ON TIME"),
+            status=s.get("status", SubmissionStatus.SUBMITTED),
+            faculty_feedback=s.get("faculty_feedback"),
+            faculty_reviewed_by=s.get("faculty_reviewed_by"),
+            faculty_reviewed_at=s.get("faculty_reviewed_at"),
+            marks_awarded=s.get("marks_awarded"),
+            created_at=str(s.get("created_at", "")),
+            milestone_title=m_map.get(str(s.get("milestone_id")))
+        ))
+    return results
 
 @router.get("/project/{project_id}", response_model=List[SubmissionResponse])
 async def get_project_submissions(project_id: str, current_user: UserResponse = Depends(get_current_user)):
@@ -141,6 +215,14 @@ async def upload_submission(
             "created_at": now_dt.isoformat()
         })
 
+    await log_project_activity(
+        project_id=project_id,
+        event_type="SUBMISSION_RECEIVED",
+        description=f"Deliverable '{title}' (v{version_num}) uploaded for {milestone.get('title')} by {current_user.full_name}.",
+        user_name=current_user.full_name,
+        user_role=current_user.role.value
+    )
+
     return SubmissionResponse(
         id=new_id,
         project_id=doc["project_id"],
@@ -164,6 +246,7 @@ async def upload_submission(
     )
 
 @router.put("/{submission_id}/review", response_model=SubmissionResponse)
+@router.put("/{submission_id}/evaluate", response_model=SubmissionResponse)
 async def review_submission(
     submission_id: str,
     review_in: SubmissionReview,
@@ -221,6 +304,14 @@ async def review_submission(
         "is_read": False,
         "created_at": now_dt
     })
+
+    await log_project_activity(
+        project_id=sub.get("project_id"),
+        event_type="SUBMISSION_REVIEWED",
+        description=f"Faculty {current_user.full_name} evaluated deliverable '{sub.get('title')}': {status_val} (Marks: {review_in.marks_awarded or 'N/A'}).",
+        user_name=current_user.full_name,
+        user_role=current_user.role.value
+    )
 
     updated = await subs_coll.find_one({"_id": submission_id})
     m = await milestones_coll.find_one({"_id": updated["milestone_id"]})

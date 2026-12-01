@@ -9,6 +9,7 @@ class MilestoneStatus(str, Enum):
     UNDER_REVIEW = "Under Review"
     APPROVED = "Approved"
     DELAYED = "Delayed"
+    COMPLETED = "Completed"
 
 class MilestoneBase(BaseModel):
     project_id: str

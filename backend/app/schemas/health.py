@@ -28,6 +28,9 @@ class HealthScoreResponse(BaseModel):
     reasons_why: List[str]
     recommended_actions: List[str]
     last_calculated_at: str
+    overall_score: Optional[float] = None
+    risk_factors: Optional[List[str]] = None
+    recommendations: Optional[List[str]] = None
 
 class StudentEvidence(BaseModel):
     tasks_assigned: int = 0
@@ -49,6 +52,11 @@ class StudentContribution(BaseModel):
     role: str
     indicator: ContributionLevel
     score: float # 0 - 100
+    contribution_percentage: Optional[float] = None
+    tasks_completed: Optional[int] = 0
+    tasks_assigned: Optional[int] = 0
+    submissions_count: Optional[int] = 0
+    commits_count: Optional[int] = 0
     assistive_note: str = "Contribution pattern requires faculty review."
     evidence: StudentEvidence
 
@@ -57,7 +65,11 @@ class ContributionAnalysisResponse(BaseModel):
     team_size: int
     is_uneven_warning: bool = False
     warning_message: Optional[str] = None
+    balance_status: Optional[str] = None
+    balance_explanation: Optional[str] = None
+    variance_score: Optional[float] = None
     students: List[StudentContribution]
+    member_contributions: Optional[List[StudentContribution]] = None
     disclaimer: str = (
         "AI output is an assistive indicator for faculty review and decision support. "
         "It must never be used to automatically penalize or discipline students."

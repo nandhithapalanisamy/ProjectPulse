@@ -61,11 +61,17 @@ async def get_project_health(project_id: str, current_user: UserResponse = Depen
         upsert=True
     )
     
-    # Update project status if health transitions to AT RISK
-    if result.category == HealthCategory.AT_RISK and project.get("status") not in ["Completed", "Archived"]:
-        await db_projects.update_one({"$or": [{"project_id": p_code}, {"_id": p_code}]}, {"$set": {"status": "At Risk"}})
-    elif result.category == HealthCategory.NEEDS_ATTENTION and project.get("status") not in ["Completed", "Archived", "At Risk"]:
-        await db_projects.update_one({"$or": [{"project_id": p_code}, {"_id": p_code}]}, {"$set": {"status": "Needs Attention"}})
+    # Store calculated AI health metrics separately from official project status
+    cat_val = result.category.value if hasattr(result.category, 'value') else str(result.category)
+    await db_projects.update_one(
+        {"$or": [{"project_id": p_code}, {"_id": p_code}]},
+        {"$set": {
+            "health_score": result.score,
+            "health_category": cat_val,
+            "ai_risk_level": "High" if cat_val == "AT RISK" else ("Medium" if cat_val == "NEEDS ATTENTION" else "Low"),
+            "health_updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
         
     return result
 

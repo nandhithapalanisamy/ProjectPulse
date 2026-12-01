@@ -162,10 +162,13 @@ class ProjectHealthEngine:
         return HealthScoreResponse(
             project_id=project_id,
             score=total_score,
+            overall_score=total_score,
             category=category,
             factors=factors,
             reasons_why=unique_reasons,
+            risk_factors=unique_reasons,
             recommended_actions=unique_actions,
+            recommendations=unique_actions,
             last_calculated_at=datetime.now(timezone.utc).isoformat()
         )
 

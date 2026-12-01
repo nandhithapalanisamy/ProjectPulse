@@ -47,9 +47,9 @@ export const CoordinatorDashboard = () => {
     fetchData();
   }, []);
 
-  const fetchData = async () => {
+  const fetchData = async (isPolling = false) => {
     try {
-      setLoading(true);
+      if (!isPolling) setLoading(true);
       const [ovRes, prjRes] = await Promise.all([
         api.get('/analytics/coordinator-overview'),
         api.get('/projects/')
@@ -57,9 +57,9 @@ export const CoordinatorDashboard = () => {
       setOverview(ovRes.data);
       setProjects(prjRes.data);
     } catch (err) {
-      console.error(err);
+      if (!isPolling) console.error(err);
     } finally {
-      setLoading(false);
+      if (!isPolling) setLoading(false);
     }
   };
 
@@ -116,6 +116,48 @@ export const CoordinatorDashboard = () => {
           </button>
         </div>
       </div>
+
+      {/* Pending Review 0 Approval Action Banner */}
+      {projects.filter(p => !p.review_0_approved || p.status === 'Pending Approval').length > 0 && (
+        <div style={{
+          backgroundColor: '#eff6ff',
+          border: '1px solid #bfdbfe',
+          borderRadius: 'var(--radius-lg)',
+          padding: '16px 20px',
+          marginBottom: '24px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '16px',
+          flexWrap: 'wrap'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb' }}>
+              <Award size={22} />
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, color: '#1e40af', fontSize: '0.95rem' }}>
+                Review 0 Title / Proposal Approvals Required
+              </div>
+              <div style={{ fontSize: '0.82rem', color: '#3b82f6', marginTop: '2px' }}>
+                {projects.filter(p => !p.review_0_approved || p.status === 'Pending Approval').length} project(s) awaiting academic coordinator verification & approval before unlocking Review 1.
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {projects.filter(p => !p.review_0_approved || p.status === 'Pending Approval').slice(0, 3).map(p => (
+              <button
+                key={p.id}
+                onClick={() => navigate(`/projects/${p.project_id}`)}
+                className="btn btn-primary btn-sm"
+                style={{ fontSize: '0.78rem', padding: '6px 12px' }}
+              >
+                Review {p.project_id} <ArrowRight size={13} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* KPI Stats Grid */}
       <div className="kpi-grid">

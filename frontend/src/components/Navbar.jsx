@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, Bell, User, Check, RefreshCw } from 'lucide-react';
+import { Menu, Bell, LogOut, Shield } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
 export const Navbar = ({ onToggleSidebar }) => {
-  const { user, role, quickLoginAs } = useAuth();
+  const { user, role, logout } = useAuth();
   const navigate = useNavigate();
   const [unreadCount, setUnreadCount] = useState(0);
-  const [switching, setSwitching] = useState(false);
 
   useEffect(() => {
     const fetchUnread = async () => {
@@ -22,25 +21,48 @@ export const Navbar = ({ onToggleSidebar }) => {
     };
     if (user) {
       fetchUnread();
-      const interval = setInterval(fetchUnread, 30000);
+      const interval = setInterval(fetchUnread, 60000); // 60s background check
       return () => clearInterval(interval);
     }
   }, [user]);
 
-  const handleQuickSwitch = async (e) => {
-    const newRole = e.target.value;
-    if (newRole === role) return;
-    setSwitching(true);
-    try {
-      await quickLoginAs(newRole);
-      if (newRole === 'STUDENT') navigate('/student');
-      else if (newRole === 'PROJECT_GUIDE') navigate('/guide');
-      else if (newRole === 'COORDINATOR') navigate('/coordinator');
-      else if (newRole === 'DEPARTMENT_ADMIN') navigate('/admin');
-    } catch (err) {
-      console.error("Role switch failed:", err);
-    } finally {
-      setSwitching(false);
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  const getRoleDisplayName = (r) => {
+    switch (r) {
+      case 'STUDENT': return 'STUDENT';
+      case 'PROJECT_GUIDE': return 'PROJECT GUIDE';
+      case 'COORDINATOR':
+      case 'PROJECT_COORDINATOR': return 'COORDINATOR';
+      case 'HOD':
+      case 'DEPARTMENT_ADMIN': return 'HEAD OF DEPARTMENT (HOD)';
+      case 'CLASS_ADVISOR': return 'CLASS ADVISOR';
+      case 'SUPER_ADMIN': return 'SUPER ADMIN';
+      default: return r ? r.replace('_', ' ') : 'USER';
+    }
+  };
+
+  const getRoleBadgeStyle = (r) => {
+    switch (r) {
+      case 'STUDENT':
+        return { backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' };
+      case 'PROJECT_GUIDE':
+        return { backgroundColor: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' };
+      case 'COORDINATOR':
+      case 'PROJECT_COORDINATOR':
+        return { backgroundColor: '#fef3c7', color: '#b45309', border: '1px solid #fde68a' };
+      case 'HOD':
+      case 'DEPARTMENT_ADMIN':
+        return { backgroundColor: '#f5f3ff', color: '#6d28d9', border: '1px solid #ddd6fe' };
+      case 'CLASS_ADVISOR':
+        return { backgroundColor: '#fdf4ff', color: '#a21caf', border: '1px solid #f5d0fe' };
+      case 'SUPER_ADMIN':
+        return { backgroundColor: '#fee2e2', color: '#b91c1c', border: '1px solid #fecaca' };
+      default:
+        return { backgroundColor: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1' };
     }
   };
 
@@ -56,35 +78,25 @@ export const Navbar = ({ onToggleSidebar }) => {
         </button>
 
         <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-soft)', display: 'none', md: 'inline' }}>
-          Department of Computer Science & Engineering
+          {user?.department ? `Department of ${user.department}` : 'Academic Project Management System'}
         </span>
       </div>
 
       <div className="navbar-right">
-        {/* Evaluator Quick Role Switcher */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '4px 10px', backgroundColor: 'var(--bg-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)' }}>
-          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-soft)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Demo Role:
-          </span>
-          <select 
-            value={role || ''} 
-            onChange={handleQuickSwitch}
-            disabled={switching}
-            style={{ 
-              border: 'none', 
-              background: 'transparent', 
-              fontWeight: 700, 
-              fontSize: '0.85rem', 
-              color: '#2563eb',
-              cursor: 'pointer',
-              outline: 'none'
-            }}
-          >
-            <option value="STUDENT">Student (Aarav Patel)</option>
-            <option value="PROJECT_GUIDE">Project Guide (Dr. K. Sharma)</option>
-            <option value="COORDINATOR">Coordinator (Dr. Rajesh Verma)</option>
-            <option value="DEPARTMENT_ADMIN">Dept Admin (Dr. Anita Sharma)</option>
-          </select>
+        {/* Simple Read-Only Role Indicator (NO SWITCHER) */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          padding: '5px 12px',
+          borderRadius: '9999px',
+          fontSize: '0.78rem',
+          fontWeight: 800,
+          letterSpacing: '0.04em',
+          ...getRoleBadgeStyle(role)
+        }}>
+          <Shield size={13} strokeWidth={2.5} />
+          <span>ROLE: {getRoleDisplayName(role)}</span>
         </div>
 
         {/* Notifications */}
@@ -99,7 +111,7 @@ export const Navbar = ({ onToggleSidebar }) => {
               position: 'absolute', 
               top: '4px', 
               right: '4px', 
-              width: '18px', 
+              minWidth: '18px', 
               height: '18px', 
               backgroundColor: '#ef4444', 
               color: '#ffffff', 
@@ -108,22 +120,39 @@ export const Navbar = ({ onToggleSidebar }) => {
               fontWeight: 700, 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center' 
+              justifyContent: 'center',
+              padding: '0 4px'
             }}>
               {unreadCount}
             </span>
           )}
         </button>
 
-        {/* User Pill */}
+        {/* User Profile Pill */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingLeft: '8px', borderLeft: '1px solid var(--border-light)' }}>
           <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#2563eb', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.82rem' }}>
-            {user?.full_name ? user.full_name.charAt(0) : 'U'}
+            {user?.full_name ? user.full_name.charAt(0).toUpperCase() : 'U'}
           </div>
-          <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-main)' }}>
-            {user?.full_name?.split(' ')[0] || 'User'}
-          </span>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', lineHeight: 1.2 }}>
+              {user?.full_name || 'User'}
+            </span>
+            <span style={{ fontSize: '0.7rem', color: 'var(--text-soft)' }}>
+              {user?.department?.split('&')[0] || 'CSE'}
+            </span>
+          </div>
         </div>
+
+        {/* Logout Button */}
+        <button 
+          onClick={handleLogout}
+          className="btn btn-secondary btn-sm"
+          style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '4px' }}
+          title="Log out of portal"
+        >
+          <LogOut size={14} />
+          <span>Logout</span>
+        </button>
       </div>
     </header>
   );

@@ -35,21 +35,16 @@ export const AuthProvider = ({ children }) => {
     return userData;
   };
 
+  const register = async (userData) => {
+    const res = await api.post('/auth/register', userData);
+    return res.data;
+  };
+
   const logout = () => {
     localStorage.removeItem('projectpulse_token');
     localStorage.removeItem('projectpulse_user');
     setToken(null);
     setUser(null);
-  };
-
-  // Quick switcher for evaluator demo convenience
-  const quickLoginAs = async (roleName) => {
-    let email = 'aarav.patel@student.pulse.edu';
-    if (roleName === 'COORDINATOR') email = 'coordinator@pulse.edu';
-    else if (roleName === 'PROJECT_GUIDE' || roleName === 'GUIDE') email = 'guide.sharma@pulse.edu';
-    else if (roleName === 'DEPARTMENT_ADMIN' || roleName === 'ADMIN') email = 'admin@pulse.edu';
-
-    return await login(email, 'Pulse@123');
   };
 
   return (
@@ -60,8 +55,8 @@ export const AuthProvider = ({ children }) => {
       isAuthenticated: !!user,
       role: user?.role,
       login,
-      logout,
-      quickLoginAs
+      register,
+      logout
     }}>
       {children}
     </AuthContext.Provider>

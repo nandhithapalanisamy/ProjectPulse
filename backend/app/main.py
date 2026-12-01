@@ -12,6 +12,7 @@ from app.db.indexes import create_indexes
 from app.db.seed import seed_database
 
 # Import routers
+from app.api.departments import router as departments_router
 from app.api.auth import router as auth_router
 from app.api.users import router as users_router
 from app.api.projects import router as projects_router
@@ -26,6 +27,7 @@ from app.api.analytics import router as analytics_router
 from app.api.notifications import router as notifications_router
 from app.api.git_activity import router as git_router
 from app.api.admin import router as admin_router
+from app.api.reports import router as reports_router
 
 # Configure logging
 logging.basicConfig(
@@ -98,6 +100,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 # Register API Routers
 v1 = settings.API_V1_STR
+app.include_router(departments_router, prefix=v1)
 app.include_router(auth_router, prefix=v1)
 app.include_router(users_router, prefix=v1)
 app.include_router(projects_router, prefix=v1)
@@ -112,6 +115,7 @@ app.include_router(analytics_router, prefix=v1)
 app.include_router(notifications_router, prefix=v1)
 app.include_router(git_router, prefix=v1)
 app.include_router(admin_router, prefix=v1)
+app.include_router(reports_router, prefix=v1)
 
 @app.get("/", tags=["Health"])
 async def root():
